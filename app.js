@@ -58,6 +58,8 @@ let folioCounter = Number(ticketConfig.folioCounter || localStorage.getItem("amb
 let cart = [];
 let selectedMethod = "Efectivo";
 let studentFilter = "all";
+let studentSearchQuery = "";
+let salesSearchQuery = "";
 
 // ===== UTILIDADES =====
 const money = (n) => {
@@ -250,19 +252,33 @@ document.querySelectorAll(".filter-btn").forEach((btn) => {
   });
 });
 
+document.getElementById("studentSearchInput").addEventListener("input", (e) => {
+  studentSearchQuery = e.target.value.trim().toLowerCase();
+  renderStudents();
+});
+
 function renderStudents() {
   const tbody = document.getElementById("studentsBody");
   const monthKey = getCurrentMonthKey();
 
   const filtered = students.filter((s) => {
-    if (studentFilter === "1") return Number(s.dueDay) === 1;
-    if (studentFilter === "15") return Number(s.dueDay) === 15;
-    if (studentFilter === "pending") return getStudentStatus(s, monthKey).code !== "paid";
+    const st = getStudentStatus(s, monthKey);
+    if (studentFilter === "1" && Number(s.dueDay) !== 1) return false;
+    if (studentFilter === "15" && Number(s.dueDay) !== 15) return false;
+    if (studentFilter === "pending" && st.code === "paid") return false;
+
+    if (studentSearchQuery) {
+      const searchable = `${s.name} ${s.note || ""} ${st.label} dia ${s.dueDay}`.toLowerCase();
+      if (!searchable.includes(studentSearchQuery)) return false;
+    }
     return true;
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">No hay alumnos en esta vista.</td></tr>`;
+    const emptyMsg = studentSearchQuery
+      ? `No se encontraron alumnos que coincidan con "${studentSearchQuery}".`
+      : "No hay alumnos en esta vista.";
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">${emptyMsg}</td></tr>`;
     return;
   }
 
@@ -552,6 +568,11 @@ document.getElementById("checkoutBtn").addEventListener("click", async () => {
 });
 
 // ===== CORTE DE CAJA Y ANULACIÓN / REEMBOLSO =====
+document.getElementById("salesSearchInput").addEventListener("input", (e) => {
+  salesSearchQuery = e.target.value.trim().toLowerCase();
+  renderHistory();
+});
+
 function renderHistory() {
   const activeSales = sales.filter((x) => !x.voided);
   const voidedCount = sales.length - activeSales.length;
@@ -574,7 +595,21 @@ function renderHistory() {
     return;
   }
 
-  tbody.innerHTML = sales.map((s, idx) => {
+  const rowsWithIndex = sales
+    .map((s, realIdx) => ({ s, realIdx }))
+    .filter(({ s }) => {
+      if (!salesSearchQuery) return true;
+      const itemsText = s.items.map((i) => `${i.qty > 1 ? `${i.qty}x ` : ""}${i.name}`).join(", ");
+      const searchable = `${s.folio} ${s.student} ${s.period} ${itemsText} ${s.method} ${s.voided ? "anulado" : "activo"}`.toLowerCase();
+      return searchable.includes(salesSearchQuery);
+    });
+
+  if (rowsWithIndex.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">No se encontraron cobros con "${salesSearchQuery}".</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rowsWithIndex.map(({ s, realIdx }) => {
     const methodLabel = s.method === "Mixto"
       ? `Mixto (Tarj: ${money(s.digitalPart)} / Efec: ${money(s.cashPart)})`
       : s.method;
@@ -584,10 +619,10 @@ function renderHistory() {
       : "";
 
     const actionBtn = s.voided
-      ? `<button class="btn-outline-gold" style="padding:5px 10px;font-size:0.78rem;" onclick="reprintSale(${idx})">Ticket Anulado</button>`
+      ? `<button class="btn-outline-gold" style="padding:5px 10px;font-size:0.78rem;" onclick="reprintSale(${realIdx})">Ticket Anulado</button>`
       : `
-        <button class="btn-gold" style="padding:5px 10px;font-size:0.78rem;" onclick="reprintSale(${idx})">Reimprimir</button>
-        <button class="btn-ghost-danger" style="padding:5px 10px;font-size:0.78rem;" onclick="voidSale(${idx})">Anular / Reembolso</button>
+        <button class="btn-gold" style="padding:5px 10px;font-size:0.78rem;" onclick="reprintSale(${realIdx})">Reimprimir</button>
+        <button class="btn-ghost-danger" style="padding:5px 10px;font-size:0.78rem;" onclick="voidSale(${realIdx})">Anular / Reembolso</button>
       `;
 
     return `

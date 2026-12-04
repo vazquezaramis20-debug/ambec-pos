@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AMBEC POS — Control de Colegiaturas</title>
+  <title>punto de venta AMBEC</title>
+  <link rel="icon" type="image/png" href="favicon-pos.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -11,7 +12,7 @@
     <!-- Barra superior -->
     <header class="topbar glass">
       <div class="brand">
-        <div class="brand-badge">A</div>
+        <img src="favicon-pos.png" alt="Logo Punto de Venta AMBEC" class="brand-icon-img" onerror="this.style.display='none'" />
         <div>
           <h1 id="headerAcademyName">AMBEC</h1>
           <span class="subtitle">Punto de Venta · Colegiaturas</span>
@@ -162,7 +163,7 @@
               <label for="newStudentNote">Instrumento / Teléfono (opcional)</label>
               <input type="text" id="newStudentNote" placeholder="Ej. Piano" />
             </div>
-            <button type="submit" class="btn-gold" style="height: 44px; align-self: flex-end; margin-bottom: 10px;">
+            <button type="submit" class="btn-gold" style="height: 40px; align-self: flex-end;">
               Agregar Alumno
             </button>
           </form>
@@ -177,6 +178,10 @@
               <button type="button" class="filter-btn" data-filter="15">Corte Día 15</button>
               <button type="button" class="filter-btn" data-filter="pending">Pendientes / Vencidos</button>
             </div>
+          </div>
+
+          <div class="search-bar-row">
+            <input type="search" id="studentSearchInput" class="search-input" placeholder="🔍 Buscar alumno por nombre, instrumento o estado (ej. Pagado, Piano)..." autocomplete="off" />
           </div>
 
           <div class="table-wrap">
@@ -223,6 +228,11 @@
           <h2 class="section-title">Historial de Cobros y Reembolsos</h2>
           <button id="clearHistoryBtn" class="btn-ghost-danger" type="button">Reiniciar Corte (PIN)</button>
         </div>
+
+        <div class="search-bar-row">
+          <input type="search" id="salesSearchInput" class="search-input" placeholder="🔍 Buscar alumno, folio (AMB-0001), concepto o método..." autocomplete="off" />
+        </div>
+
         <div class="table-wrap">
           <table class="data-table">
             <thead>
