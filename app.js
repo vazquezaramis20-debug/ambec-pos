@@ -35,9 +35,10 @@ const MONTHS = [
 ];
 
 const DEFAULT_CONCEPTS = [
-  { id: 1, name: "Mensualidad", price: 1200 },
-  { id: 2, name: "Inscripción", price: 600 },
-  { id: 3, name: "Boletos", price: 150 }
+  { id: 1, name: "Mensualidad A", price: 1250 },
+  { id: 2, name: "Mensualidad B", price: 1050 },
+  { id: 3, name: "Inscripción", price: 600 },
+  { id: 4, name: "Boletos", price: 150 }
 ];
 
 const DEFAULT_CONFIG = {
@@ -49,7 +50,7 @@ const DEFAULT_CONFIG = {
 };
 
 // ===== ESTADO =====
-let concepts = JSON.parse(localStorage.getItem("ambec_concepts_v2")) || DEFAULT_CONCEPTS;
+let concepts = JSON.parse(localStorage.getItem("ambec_concepts_v3")) || DEFAULT_CONCEPTS;
 let ticketConfig = { ...DEFAULT_CONFIG, ...(JSON.parse(localStorage.getItem("ambec_config")) || {}) };
 let students = JSON.parse(localStorage.getItem("ambec_students")) || [];
 let sales = JSON.parse(localStorage.getItem("ambec_sales")) || [];
@@ -86,7 +87,7 @@ function showToast(msg) {
 }
 
 function saveLocalBackup() {
-  localStorage.setItem("ambec_concepts_v2", JSON.stringify(concepts));
+  localStorage.setItem("ambec_concepts_v3", JSON.stringify(concepts));
   localStorage.setItem("ambec_config", JSON.stringify({ ...ticketConfig, folioCounter }));
   localStorage.setItem("ambec_students", JSON.stringify(students));
   localStorage.setItem("ambec_sales", JSON.stringify(sales));
