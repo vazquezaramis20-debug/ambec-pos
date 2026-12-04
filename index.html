@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMBEC POS — Control de Colegiaturas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra superior -->
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-badge">A</div>
+        <div>
+          <h1 id="headerAcademyName">AMBEC</h1>
+          <span class="subtitle">Punto de Venta · Colegiaturas</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="cobrar">Cobrar</button>
+        <button class="tab-btn" data-tab="alumnos">Alumnos</button>
+        <button class="tab-btn" data-tab="corte">Corte de Caja</button>
+        <button class="tab-btn" data-tab="precios">Configurar Precios</button>
+      </nav>
+
+      <div class="clock-box">
+        <span id="liveDate"></span>
+        <strong id="liveClock">--:--:--</strong>
+      </div>
+    </header>
+
+    <!-- VISTA 1: COBRAR -->
+    <main id="tab-cobrar" class="tab-view active">
+      <div class="pos-grid">
+        <section class="left-panel">
+          <div class="card glass">
+            <div class="section-header">
+              <h2 class="section-title">1. Alumno o Cliente</h2>
+              <span id="studentStatusBadge" class="status-pill hidden"></span>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="studentName">Buscar alumno registrado o escribir nombre (ej. compra de boletos)</label>
+                <input type="text" id="studentName" list="studentsDatalist" placeholder="Escribe para buscar alumno..." autocomplete="off" />
+                <datalist id="studentsDatalist"></datalist>
+              </div>
+              <div class="field small">
+                <label for="paymentMonth">Mes / Periodo</label>
+                <select id="paymentMonth">
+                  <option>Enero</option><option>Febrero</option><option>Marzo</option>
+                  <option>Abril</option><option>Mayo</option><option>Junio</option>
+                  <option>Julio</option><option>Agosto</option><option>Septiembre</option>
+                  <option>Octubre</option><option>Noviembre</option><option>Diciembre</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="section-header">
+              <h2 class="section-title">2. Seleccionar Conceptos</h2>
+              <span class="hint">Haz clic varias veces para sumar cantidad</span>
+            </div>
+            <div id="catalogGrid" class="catalog-grid"></div>
+
+            <!-- Monto libre / Ajuste / Descuento -->
+            <form id="customAmountForm" class="custom-amount-form">
+              <input type="text" id="customConceptLabel" placeholder="Ajuste / Abono / Descuento (ej. Beca o Abono)" />
+              <input type="number" id="customConceptAmount" step="0.50" placeholder="Monto (+ o - $)" />
+              <button type="submit" class="btn-outline-gold">Agregar Monto</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Columna derecha: Ticket en vivo y Cobro -->
+        <aside class="right-panel card glass">
+          <div class="section-header">
+            <h2 class="section-title">Resumen de Cobro</h2>
+            <button id="clearCartBtn" class="btn-ghost-danger" type="button">Limpiar</button>
+          </div>
+
+          <div id="cartList" class="cart-list">
+            <p class="empty-msg">Agrega mensualidad, inscripción o boletos.</p>
+          </div>
+
+          <div class="totals-box">
+            <div class="total-line">
+              <span>TOTAL A PAGAR</span>
+              <strong id="cartTotal">$0.00</strong>
+            </div>
+          </div>
+
+          <div class="payment-box">
+            <label>Método de pago</label>
+            <div class="method-group">
+              <button type="button" class="method-btn active" data-method="Efectivo">Efectivo</button>
+              <button type="button" class="method-btn" data-method="Transferencia">Transferencia</button>
+              <button type="button" class="method-btn" data-method="Tarjeta">Tarjeta</button>
+              <button type="button" class="method-btn" data-method="Mixto">Mixto</button>
+            </div>
+
+            <!-- Sección Efectivo -->
+            <div id="cashSection" class="cash-section">
+              <div class="field">
+                <label for="amountReceived">Efectivo recibido ($)</label>
+                <input type="number" id="amountReceived" min="0" step="0.50" placeholder="0.00" />
+              </div>
+              <div class="change-display">
+                <span>Cambio:</span>
+                <strong id="changeAmount">$0.00</strong>
+              </div>
+            </div>
+
+            <!-- Sección Pago Mixto (Tarjeta + Efectivo) -->
+            <div id="mixedSection" class="cash-section" style="display: none;">
+              <div class="field">
+                <label for="mixedCardAmount">Monto con Tarjeta ($)</label>
+                <input type="number" id="mixedCardAmount" min="0" step="0.50" placeholder="0.00" />
+              </div>
+              <div class="change-display" style="margin-bottom: 10px;">
+                <span>Restante en Efectivo:</span>
+                <strong id="mixedCashDue" style="color: var(--gold-bright);">$0.00</strong>
+              </div>
+              <div class="field">
+                <label for="mixedCashReceived">Efectivo recibido ($)</label>
+                <input type="number" id="mixedCashReceived" min="0" step="0.50" placeholder="0.00" />
+              </div>
+              <div class="change-display">
+                <span>Cambio:</span>
+                <strong id="mixedChangeAmount">$0.00</strong>
+              </div>
+            </div>
+          </div>
+
+          <button id="checkoutBtn" class="btn-gold-lg" type="button">
+            COBRAR E IMPRIMIR TICKET
+          </button>
+        </aside>
+      </div>
+    </main>
+
+    <!-- VISTA 2: ALUMNOS (CORTES 1 Y 15) -->
+    <main id="tab-alumnos" class="tab-view">
+      <div class="students-layout">
+        <div class="card glass">
+          <h2 class="section-title">Registrar Nuevo Alumno</h2>
+          <form id="addStudentForm" class="student-form">
+            <div class="field">
+              <label for="newStudentName">Nombre completo</label>
+              <input type="text" id="newStudentName" placeholder="Ej. Mateo Ramírez" required />
+            </div>
+            <div class="field small">
+              <label for="newStudentDueDay">Fecha de cobro</label>
+              <select id="newStudentDueDay">
+                <option value="1">Día 1 de cada mes</option>
+                <option value="15">Día 15 de cada mes</option>
+              </select>
+            </div>
+            <div class="field small">
+              <label for="newStudentNote">Instrumento / Teléfono (opcional)</label>
+              <input type="text" id="newStudentNote" placeholder="Ej. Piano" />
+            </div>
+            <button type="submit" class="btn-gold" style="height: 44px; align-self: flex-end; margin-bottom: 10px;">
+              Agregar Alumno
+            </button>
+          </form>
+        </div>
+
+        <div class="card glass">
+          <div class="section-header" style="flex-wrap: wrap; gap: 10px;">
+            <h2 class="section-title">Control de Pagos — <span id="currentMonthLabel"></span></h2>
+            <div class="filter-group">
+              <button type="button" class="filter-btn active" data-filter="all">Todos</button>
+              <button type="button" class="filter-btn" data-filter="1">Corte Día 1</button>
+              <button type="button" class="filter-btn" data-filter="15">Corte Día 15</button>
+              <button type="button" class="filter-btn" data-filter="pending">Pendientes / Vencidos</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Alumno</th>
+                  <th>Nota / Instrumento</th>
+                  <th>Día de Cobro</th>
+                  <th>Estado del Mes</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="studentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- VISTA 3: CORTE DE CAJA -->
+    <main id="tab-corte" class="tab-view">
+      <div class="summary-cards">
+        <div class="stat-card glass">
+          <span>Total Recaudado Hoy</span>
+          <strong id="statTotal" class="gold-text">$0.00</strong>
+        </div>
+        <div class="stat-card glass">
+          <span>Efectivo en Caja</span>
+          <strong id="statCash">$0.00</strong>
+        </div>
+        <div class="stat-card glass">
+          <span>Transferencia / Tarjeta</span>
+          <strong id="statDigital">$0.00</strong>
+        </div>
+        <div class="stat-card glass">
+          <span>Tickets Activos / Anulados</span>
+          <strong id="statCount">0 / 0</strong>
+        </div>
+      </div>
+
+      <div class="card glass">
+        <div class="section-header">
+          <h2 class="section-title">Historial de Cobros y Reembolsos</h2>
+          <button id="clearHistoryBtn" class="btn-ghost-danger" type="button">Reiniciar Corte (PIN)</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Hora</th>
+                <th>Alumno / Cliente</th>
+                <th>Conceptos</th>
+                <th>Método</th>
+                <th>Total</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- VISTA 4: CONFIGURAR PRECIOS Y SEGURIDAD -->
+    <main id="tab-precios" class="tab-view">
+      <div class="config-grid">
+        <div class="card glass">
+          <h2 class="section-title">Tarifas y Conceptos Editables</h2>
+          <p class="hint" style="margin-bottom: 14px;">
+            Cambiar precios, anular tickets o reiniciar el corte solicita el PIN de Supervisor.
+          </p>
+          <div id="priceEditorList" class="price-editor-list"></div>
+
+          <form id="addConceptForm" class="add-concept-form">
+            <input type="text" id="newConceptName" placeholder="Nuevo concepto (ej. Concierto Navidad)" required />
+            <input type="number" id="newConceptPrice" min="0" step="1" placeholder="Precio ($)" required />
+            <button type="submit" class="btn-gold">Agregar</button>
+          </form>
+        </div>
+
+        <div class="card glass">
+          <h2 class="section-title">Datos del Ticket (80 mm) y PIN</h2>
+          <div class="field">
+            <label for="cfgAcademyName">Nombre en el encabezado</label>
+            <input type="text" id="cfgAcademyName" />
+          </div>
+          <div class="field">
+            <label for="cfgSubtitle">Subtítulo / Dirección</label>
+            <input type="text" id="cfgSubtitle" />
+          </div>
+          <div class="field">
+            <label for="cfgFooter">Mensaje al pie del ticket</label>
+            <input type="text" id="cfgFooter" />
+          </div>
+          <div class="field">
+            <label for="cfgSupervisorPin">PIN de Supervisor (4 dígitos)</label>
+            <input type="password" id="cfgSupervisorPin" maxlength="8" placeholder="1234" />
+          </div>
+          <button id="saveTicketCfgBtn" class="btn-gold" type="button" style="margin-top: 8px;">
+            Guardar Configuración
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Notificación flotante -->
+  <div id="toast" class="toast"></div>
+
+  <!-- MOLDE DEL TICKET TÉRMICO DE 80 MM -->
+  <section id="thermalTicket" class="thermal-ticket">
+    <div class="t-center">
+      <h2 id="tAcademy">AMBEC</h2>
+      <p id="tSubtitle">Academia de Música</p>
+      <div id="tVoidBanner" class="t-void-banner" style="display:none;">*** ANULADO / REEMBOLSADO ***</div>
+      <div class="t-divider"></div>
+    </div>
+    <div class="t-meta">
+      <div><strong>Folio:</strong> <span id="tFolio"></span></div>
+      <div><strong>Fecha:</strong> <span id="tDate"></span></div>
+      <div><strong>Nombre:</strong> <span id="tStudent"></span></div>
+      <div><strong>Periodo:</strong> <span id="tPeriod"></span></div>
+    </div>
+    <div class="t-divider"></div>
+    <table class="t-items">
+      <thead>
+        <tr>
+          <th style="text-align:left;">Concepto</th>
+          <th style="text-align:right;">Importe</th>
+        </tr>
+      </thead>
+      <tbody id="tItemsBody"></tbody>
+    </table>
+    <div class="t-divider"></div>
+    <div class="t-totals">
+      <div class="t-row t-grand"><span>TOTAL:</span><span id="tTotal"></span></div>
+      <div class="t-row"><span>Método:</span><span id="tMethod"></span></div>
+      <div class="t-row" id="tMixedCardRow" style="display:none;"><span>- Tarjeta:</span><span id="tMixedCard"></span></div>
+      <div class="t-row" id="tMixedCashRow" style="display:none;"><span>- Efectivo:</span><span id="tMixedCash"></span></div>
+      <div class="t-row" id="tReceivedRow"><span>Recibido:</span><span id="tReceived"></span></div>
+      <div class="t-row" id="tChangeRow"><span>Cambio:</span><span id="tChange"></span></div>
+      <div class="t-row" id="tVoidReasonRow" style="display:none;"><span>Motivo:</span><span id="tVoidReason"></span></div>
+    </div>
+    <div class="t-divider"></div>
+    <p id="tFooter" class="t-center t-footer"></p>
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
