@@ -568,11 +568,80 @@ document.getElementById("checkoutBtn").addEventListener("click", async () => {
   renderCart();
 });
 
-// ===== CORTE DE CAJA Y ANULACIÓN / REEMBOLSO =====
+// ===== CORTE DE CAJA, EXPORTAR EXCEL (.CSV) Y ANULACIÓN =====
 document.getElementById("salesSearchInput").addEventListener("input", (e) => {
   salesSearchQuery = e.target.value.trim().toLowerCase();
   renderHistory();
 });
+
+function escapeCsvField(val) {
+  const str = String(val ?? "");
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
+function exportSalesToCsv() {
+  if (sales.length === 0) {
+    return showToast("⚠️ No hay cobros en el corte para exportar.");
+  }
+
+  const headers = [
+    "Folio",
+    "Fecha y Hora",
+    "Alumno / Cliente",
+    "Periodo",
+    "Conceptos",
+    "Método de Pago",
+    "Efectivo ($)",
+    "Tarjeta / Transferencia ($)",
+    "Recibido ($)",
+    "Cambio ($)",
+    "Total ($)",
+    "Estado",
+    "Motivo Anulación"
+  ];
+
+  const rows = sales.map((s) => {
+    const itemsText = s.items
+      .map((i) => `${i.qty > 1 ? `${i.qty}x ` : ""}${i.name} (${Number(i.price * (i.qty || 1)).toFixed(2)})`)
+      .join(" | ");
+
+    const cashVal = typeof s.cashPart === "number" ? s.cashPart : (s.method === "Efectivo" ? s.total : 0);
+    const digitalVal = typeof s.digitalPart === "number" ? s.digitalPart : (s.method !== "Efectivo" ? s.total : 0);
+
+    return [
+      s.folio,
+      s.dateStr || s.timeStr || "",
+      s.student,
+      s.period,
+      itemsText,
+      s.method,
+      Number(cashVal).toFixed(2),
+      Number(digitalVal).toFixed(2),
+      Number(s.received || 0).toFixed(2),
+      Number(s.change || 0).toFixed(2),
+      Number(s.total || 0).toFixed(2),
+      s.voided ? "Anulado" : "Activo",
+      s.voided ? (s.voidReason || "Cancelación / Reembolso") : ""
+    ].map(escapeCsvField).join(",");
+  });
+
+  const csvContent = "\uFEFF" + [headers.map(escapeCsvField).join(","), ...rows].join("\r\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `corte-pagos-ambec-${todayStr}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  showToast(`📊 Excel (.CSV) descargado (${sales.length} registros).`);
+}
+
+document.getElementById("exportExcelBtn").addEventListener("click", exportSalesToCsv);
 
 function renderHistory() {
   const activeSales = sales.filter((x) => !x.voided);

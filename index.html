@@ -223,9 +223,14 @@
       </div>
 
       <div class="card glass">
-        <div class="section-header">
+        <div class="section-header" style="flex-wrap: wrap; gap: 10px;">
           <h2 class="section-title">Historial de Cobros y Reembolsos</h2>
-          <button id="clearHistoryBtn" class="btn-ghost-danger" type="button">Reiniciar Corte (PIN)</button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="exportExcelBtn" class="btn-outline-gold" style="height: 34px; padding: 5px 12px; font-size: 0.8rem;" type="button">
+              Descargar Excel (.CSV)
+            </button>
+            <button id="clearHistoryBtn" class="btn-ghost-danger" type="button">Reiniciar Corte (PIN)</button>
+          </div>
         </div>
 
         <div class="search-bar-row">
